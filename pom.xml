@@ -27,6 +27,7 @@
     <module>dynamis-audio-backend-alsa</module>
     <module>dynamis-audio-backend-wasapi</module>
     <module>dynamis-audio-test-harness</module>
+    <module>dynamis-audio-world-adapter</module>
   </modules>
 
   <dependencyManagement>
