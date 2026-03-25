@@ -44,7 +44,10 @@ public record AudioTelemetry(
         int ringHighWatermark,
         int ringLowWatermark,
         long ringUnderruns,
-        long ringOverruns) {
+        long ringOverruns,
+        long voiceRenderNanos,
+        long busProcessNanos,
+        long deviceWriteNanos) {
 
     /**
      * Callback cadence in Hz (callbacks per second).

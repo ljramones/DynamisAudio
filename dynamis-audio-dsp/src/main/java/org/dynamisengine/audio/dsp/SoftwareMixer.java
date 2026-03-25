@@ -84,6 +84,11 @@ public final class SoftwareMixer {
     private volatile long blocksRendered = 0L;
     private volatile long lastBlockNanos = 0L;
 
+    // Per-stage timing (primitive fields only — zero-allocation DSP constraint)
+    private volatile long lastVoiceRenderNanos = 0L;
+    private volatile long lastBusProcessNanos = 0L;
+    private volatile long lastDeviceWriteNanos = 0L;
+
     // -- Construction ---------------------------------------------------------
 
     /**
@@ -173,6 +178,7 @@ public final class SoftwareMixer {
         //    Audio thread must not hold this reference past end of renderBlock().
         var snapshot = acousticSnapshotManager.acquireLatest();
         // Per-voice render: update params, process signal chain, mix into buses
+        long voiceStart = System.nanoTime();
         java.util.Arrays.fill(voiceDryScratch, 0f);
         java.util.Arrays.fill(voiceReverbScratch, 0f);
         for (VoiceNode voice : voicePool.voices()) {
@@ -208,16 +214,22 @@ public final class SoftwareMixer {
             }
         }
 
+        lastVoiceRenderNanos = System.nanoTime() - voiceStart;
+
         // 3. Render bus graph
+        long busStart = System.nanoTime();
         java.util.Arrays.fill(silenceBuffer, 0f);
         masterBus.process(silenceBuffer, masterOutputBuffer, blockSize, channels);
+        lastBusProcessNanos = System.nanoTime() - busStart;
 
         // 4. Submit rendered block to audio device (legacy push path).
         // When using AudioDeviceManager (pull model), this write is a no-op
         // because AudioDeviceManager reads getMasterOutputBuffer() after renderBlock().
+        long writeStart = System.nanoTime();
         if (audioDevice != null) {
             audioDevice.write(masterOutputBuffer, blockSize, channels);
         }
+        lastDeviceWriteNanos = System.nanoTime() - writeStart;
 
         blocksRendered++;
         lastBlockNanos = System.nanoTime() - blockStart;
@@ -305,6 +317,15 @@ public final class SoftwareMixer {
 
     /** Duration of the most recent renderBlock() call in nanoseconds. */
     public long getLastBlockNanos() { return lastBlockNanos; }
+
+    /** Per-voice rendering time in nanos (most recent block). */
+    public long getLastVoiceRenderNanos() { return lastVoiceRenderNanos; }
+
+    /** Bus graph processing time in nanos (most recent block). */
+    public long getLastBusProcessNanos() { return lastBusProcessNanos; }
+
+    /** Device write time in nanos (most recent block). */
+    public long getLastDeviceWriteNanos() { return lastDeviceWriteNanos; }
 
     /** Block size in samples. */
     public int getBlockSize() { return blockSize; }

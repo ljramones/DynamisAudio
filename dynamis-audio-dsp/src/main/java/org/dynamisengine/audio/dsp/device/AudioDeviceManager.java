@@ -667,7 +667,10 @@ public final class AudioDeviceManager implements DeviceChangeListener {
                 rb != null ? rb.highWatermark() : 0,
                 rb != null ? rb.lowWatermark() : 0,
                 rb != null ? rb.underruns() : 0,
-                rb != null ? rb.overruns() : 0);
+                rb != null ? rb.overruns() : 0,
+                mixer != null ? mixer.getLastVoiceRenderNanos() : 0,
+                mixer != null ? mixer.getLastBusProcessNanos() : 0,
+                mixer != null ? mixer.getLastDeviceWriteNanos() : 0);
     }
 
     /** True if the DSP worker is running (audio may be flowing or degraded). */
