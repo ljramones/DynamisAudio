@@ -23,7 +23,7 @@
       <artifactId>dynamis-audio-core</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.meshforge</groupId>
+      <groupId>org.dynamisengine</groupId>
       <artifactId>meshforge</artifactId>
       <scope>provided</scope>
     </dependency>
