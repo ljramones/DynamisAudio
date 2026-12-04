@@ -14,7 +14,14 @@ jobs:
       - name: Use a fresh Maven repository for release bundles
         shell: bash
         run: |
-          repo=$(mktemp -d "$RUNNER_TEMP/maven.XXXXXXXX")
+          build_dir=$(mktemp -d "$RUNNER_TEMP/maven.XXXXXXXX")
+          repo="$build_dir/repository"
+          # This Maven version supports an allow-all rule with group exclusions.
+          archive=apache-maven-3.10.2-bin.tar.gz
+          curl -fsSL --retry 3 -o "$build_dir/$archive" "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/$archive"
+          (cd "$build_dir" && echo "57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119  $archive" | shasum -a 512 -c -)
+          tar -xzf "$build_dir/$archive" -C "$build_dir"
+          echo "$build_dir/apache-maven-3.10.2/bin" >> "$GITHUB_PATH"
           filters="$repo/.remoteRepositoryFilters"
           mkdir -p "$filters"
           printf '%s\n' '*' '!org.dynamisengine' '!org.animis' '!com.cognitivedynamics' > "$filters/groupId-third-party.txt"
