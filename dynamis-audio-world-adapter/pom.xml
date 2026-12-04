@@ -12,7 +12,7 @@
 
   <artifactId>dynamis-audio-world-adapter</artifactId>
   <packaging>jar</packaging>
-  <description>Bridges DynamisAudio into the WorldEngine subsystem lifecycle</description>
+  <description>Bridges DynamisAudio into the Shared subsystem lifecycle</description>
 
   <dependencies>
     <dependency>
@@ -32,14 +32,14 @@
       <artifactId>dynamis-audio-designer</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.dynamisengine.worldengine</groupId>
-      <artifactId>world-api</artifactId>
-      <version>1.0.0</version>
+      <groupId>org.dynamisengine</groupId>
+      <artifactId>dynamis-core</artifactId>
+      <version>1.0.1</version>
     </dependency>
     <dependency>
-      <groupId>org.dynamisengine.worldengine</groupId>
-      <artifactId>world-runtime</artifactId>
-      <version>1.0.0</version>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>
