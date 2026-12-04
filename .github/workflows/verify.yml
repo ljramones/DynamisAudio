@@ -11,7 +11,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+      - name: Use a fresh Maven repository for release bundles
+        shell: bash
+        run: |
+          repo=$(mktemp -d "$RUNNER_TEMP/maven.XXXXXXXX")
+          filters="$repo/.remoteRepositoryFilters"
+          mkdir -p "$filters"
+          printf '%s\n' '*' '!org.dynamisengine' '!org.animis' '!com.cognitivedynamics' > "$filters/groupId-third-party.txt"
+          echo '<settings><mirrors><mirror><id>third-party</id><mirrorOf>*</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>' > "$repo/ci-settings.xml"
+          echo "MAVEN_REPOSITORY=$repo" >> "$GITHUB_ENV"
+          echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$repo -Daether.remoteRepositoryFilter.groupId=true" >> "$GITHUB_ENV"
+          echo "MAVEN_ARGS=--settings $repo/ci-settings.xml" >> "$GITHUB_ENV"
       - name: Install Vectrix 4.1.0
         shell: bash
         run: |
@@ -30,77 +40,9 @@ jobs:
           echo "74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06  $archive" | shasum -a 256 -c -
           unzip -qo "$archive"
           sh meshforge-1.3.0/install.sh
-      - name: Check out Animis core
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/animis
-          ref: 03a58af83063a855361db204641c9113a710ef56
-          path: .ci/animis
-          persist-credentials: false
-      - name: Install Animis core
-        run: mvn -B -ntp -f .ci/animis/pom.xml -pl animis -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
-      - name: Check out Collision detection
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/DynamisCollision
-          ref: 12d37a2c4666fb2c4f0f36b5a3c091625dabd320
-          path: .ci/DynamisCollision
-          persist-credentials: false
-      - name: Install Collision detection
-        run: mvn -B -ntp -f .ci/DynamisCollision/pom.xml -pl collision_detection -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
-      - name: Check out Physics API
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/DynamisPhysics
-          ref: 524c7d35d750f986d2dd21b1868578a3b5567e9a
-          path: .ci/DynamisPhysics
-          persist-credentials: false
-      - name: Install Physics API
-        run: mvn -B -ntp -f .ci/DynamisPhysics/pom.xml -pl dynamisphysics-api -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
-      - name: Check out SceneGraph libraries
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/DynamisSceneGraph
-          ref: 7f748780be6c2bb64061bac9a1b3411a87b39a8d
-          path: .ci/DynamisSceneGraph
-          persist-credentials: false
-      - name: Install SceneGraph libraries
-        run: mvn -B -ntp -f .ci/DynamisSceneGraph/pom.xml -pl scene-core -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
-      - name: Check out ECS libraries
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/DynamisECS
-          ref: 1eeb98c77efc7ac2a991f36ba652b29387dac696
-          path: .ci/DynamisECS
-          persist-credentials: false
-      - name: Install ECS libraries
-        run: mvn -B -ntp -f .ci/DynamisECS/pom.xml -pl ecs-core -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
-      - name: Check out Content runtime
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/DynamisContent
-          ref: baa687def748e830329ec5228ce72e736bf1dc61
-          path: .ci/DynamisContent
-          persist-credentials: false
-      - name: Install Content runtime
-        run: mvn -B -ntp -f .ci/DynamisContent/pom.xml -pl content-runtime -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
-      - name: Check out Session runtime
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/DynamisSession
-          ref: 659198154f93a511e24cb2f754f00aeadb483502
-          path: .ci/DynamisSession
-          persist-credentials: false
-      - name: Install Session runtime
-        run: mvn -B -ntp -f .ci/DynamisSession/pom.xml -pl session-runtime -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
-      - name: Check out World runtime
-        uses: actions/checkout@v4
-        with:
-          repository: ljramones/DynamisWorldEngine
-          ref: decbb156b3e6823c56d08e29009a59c001bf5441
-          path: .ci/DynamisWorldEngine
-          persist-credentials: false
-      - name: Install World runtime
-        run: mvn -B -ntp -f .ci/DynamisWorldEngine/pom.xml -pl world-runtime -am -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true install
+      - name: Configure the default ALSA playback device
+        run: |
+          echo 'pcm.!default { type null }' > "$RUNNER_TEMP/phase8-asoundrc"
+          echo "ALSA_CONFIG_PATH=$RUNNER_TEMP/phase8-asoundrc" >> "$GITHUB_ENV"
       - name: Verify the full reactor
         run: mvn -B -ntp clean verify
