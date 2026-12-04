@@ -469,17 +469,13 @@ public final class AudioDeviceManager implements DeviceChangeListener {
             // advancing voice state for blocks that would be discarded (overrun).
             // Without this, the DSP worker spins too fast, generating and discarding
             // blocks, which causes audio to skip forward and sound distorted.
-            int waitCycles = 0;
             while (ringBuffer.freeSlots() == 0) {
                 if (state != State.RUNNING && state != State.SWAP_PENDING
                         && state != State.DEGRADED) break;
-                waitCycles++;
-                // If ring hasn't drained for a long time, the callback thread may be dead
-                if (waitCycles > 10_000) { // ~5 seconds at 0.5ms sleep
-                    checkCallbackWatchdog();
-                    if (state == State.FAULTED) break;
-                    waitCycles = 0;
-                }
+                // The watchdog measures time since the last callback. A sleeping worker
+                // can wake much later than requested, especially on a Linux runner.
+                checkCallbackWatchdog();
+                if (state == State.FAULTED) return;
                 try { Thread.sleep(0, 500_000); } // 0.5ms
                 catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
