@@ -18,8 +18,10 @@ jobs:
           repo="$build_dir/repository"
           # This Maven version supports an allow-all rule with group exclusions.
           archive=apache-maven-3.10.2-bin.tar.gz
+          third_party_central=https://repo.maven.apache.org/maven2
           if ! curl -fsSL --retry 2 -o "$build_dir/$archive" "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/$archive"; then
             curl -fsSL --retry 3 -o "$build_dir/$archive" "https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/$archive"
+            third_party_central=https://maven-central.storage-download.googleapis.com/maven2
           fi
           (cd "$build_dir" && echo "57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119  $archive" | shasum -a 512 -c -)
           tar -xzf "$build_dir/$archive" -C "$build_dir"
@@ -27,37 +29,12 @@ jobs:
           filters="$repo/.remoteRepositoryFilters"
           mkdir -p "$filters"
           printf '%s\n' '*' '!org.dynamisengine' '!org.animis' '!com.cognitivedynamics' > "$filters/groupId-third-party.txt"
-          echo '<settings><mirrors><mirror><id>third-party</id><mirrorOf>*</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>' > "$repo/ci-settings.xml"
+          printf '<settings><mirrors><mirror><id>third-party</id><mirrorOf>*</mirrorOf><url>%s</url></mirror></mirrors></settings>\n' "$third_party_central" > "$repo/ci-settings.xml"
           echo "MAVEN_REPOSITORY=$repo" >> "$GITHUB_ENV"
           echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$repo -Daether.remoteRepositoryFilter.groupId=true" >> "$GITHUB_ENV"
           echo "MAVEN_ARGS=--settings $repo/ci-settings.xml" >> "$GITHUB_ENV"
-      - name: Install dynamis-parent 1.0.1
-        shell: bash
-        run: |
-          cd "$(mktemp -d "$RUNNER_TEMP/dynamis-parent.XXXXXXXX")"
-          archive=dynamis-parent-1.0.1-maven.zip
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/dynamis-parent/releases/download/v1.0.1/$archive"
-          echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
-          unzip -q "$archive"
-          sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
-      - name: Install Vectrix 4.1.0
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP"
-          archive=vectrix-4.1.0-maven.zip
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v4.1.0/$archive"
-          echo "ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8  $archive" | shasum -a 256 -c -
-          unzip -qo "$archive"
-          sh vectrix-4.1.0/install.sh
-      - name: Install MeshForge 1.3.0
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP"
-          archive=meshforge-1.3.0-maven.zip
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/MeshForge/releases/download/v1.3.0/$archive"
-          echo "74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06  $archive" | shasum -a 256 -c -
-          unzip -qo "$archive"
-          sh meshforge-1.3.0/install.sh
+      - name: Install verified Dynamis release bundles
+        run: bash .github/scripts/install-bundles.sh
       - name: Configure the default ALSA playback device
         run: |
           echo 'pcm.!default { type null }' > "$RUNNER_TEMP/phase8-asoundrc"
