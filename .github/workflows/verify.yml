@@ -29,6 +29,15 @@ jobs:
           echo "MAVEN_REPOSITORY=$repo" >> "$GITHUB_ENV"
           echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$repo -Daether.remoteRepositoryFilter.groupId=true" >> "$GITHUB_ENV"
           echo "MAVEN_ARGS=--settings $repo/ci-settings.xml" >> "$GITHUB_ENV"
+      - name: Install dynamis-parent 1.0.1
+        shell: bash
+        run: |
+          cd "$(mktemp -d "$RUNNER_TEMP/dynamis-parent.XXXXXXXX")"
+          archive=dynamis-parent-1.0.1-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/dynamis-parent/releases/download/v1.0.1/$archive"
+          echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
+          unzip -q "$archive"
+          sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
       - name: Install Vectrix 4.1.0
         shell: bash
         run: |
