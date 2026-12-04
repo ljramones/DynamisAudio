@@ -1,23 +1,21 @@
 package org.dynamisengine.audio.world;
 
-import org.dynamisengine.audio.api.AcousticConstants;
+import java.util.Optional;
+import java.util.Set;
 import org.dynamisengine.audio.core.AcousticEventQueueImpl;
 import org.dynamisengine.audio.core.AcousticSnapshotManager;
 import org.dynamisengine.audio.designer.MixSnapshotManager;
 import org.dynamisengine.audio.dsp.SoftwareMixer;
 import org.dynamisengine.audio.dsp.device.AudioDeviceManager;
-import org.dynamisengine.audio.dsp.device.AudioTelemetry;
 import org.dynamisengine.audio.dsp.device.NullAudioDevice;
-import org.dynamisengine.worldengine.api.WorldContext;
-import org.dynamisengine.worldengine.api.lifecycle.DynamisInitException;
-import org.dynamisengine.worldengine.api.lifecycle.DynamisShutdownException;
-import org.dynamisengine.worldengine.api.lifecycle.DynamisTickException;
-import org.dynamisengine.worldengine.api.telemetry.SubsystemHealth;
-import org.dynamisengine.worldengine.api.telemetry.WorldTelemetrySnapshot;
-import org.dynamisengine.worldengine.runtime.subsystem.WorldSubsystem;
-
-import java.util.Optional;
-import java.util.Set;
+import org.dynamisengine.core.lifecycle.DynamisInitException;
+import org.dynamisengine.core.lifecycle.DynamisShutdownException;
+import org.dynamisengine.core.lifecycle.DynamisSubsystem;
+import org.dynamisengine.core.lifecycle.DynamisTickException;
+import org.dynamisengine.core.lifecycle.InitContext;
+import org.dynamisengine.core.lifecycle.SubsystemHealth;
+import org.dynamisengine.core.lifecycle.TickContext;
+import org.dynamisengine.core.lifecycle.WorldTelemetrySnapshot;
 
 /**
  * Bridges DynamisAudio's real runtime into the WorldEngine subsystem contract.
@@ -28,18 +26,18 @@ import java.util.Set;
  *
  * <p>Audio runs on its own threads — no per-tick work is needed.
  */
-public final class AudioWorldSubsystem implements WorldSubsystem {
+public final class AudioWorldSubsystem implements DynamisSubsystem {
 
     private SoftwareMixer mixer;
     private AudioDeviceManager deviceManager;
     private volatile boolean initialized = false;
     private volatile String lastError = null;
 
-    @Override public String name() { return WorldTelemetrySnapshot.AUDIO; }
+    @Override public String subsystemName() { return WorldTelemetrySnapshot.AUDIO; }
     @Override public Set<String> dependencies() { return Set.of(); }
 
     @Override
-    public void initialize(WorldContext context) throws DynamisInitException {
+    public void initialize(InitContext context) throws DynamisInitException {
         try {
             AcousticSnapshotManager snapshotMgr = new AcousticSnapshotManager();
             AcousticEventQueueImpl eventQueue = new AcousticEventQueueImpl();
@@ -70,7 +68,7 @@ public final class AudioWorldSubsystem implements WorldSubsystem {
     }
 
     @Override
-    public void tick(long tick, float dt) throws DynamisTickException {
+    public void tick(TickContext context) throws DynamisTickException {
         // Audio runs on its own threads — no per-tick work here
     }
 
@@ -91,12 +89,12 @@ public final class AudioWorldSubsystem implements WorldSubsystem {
 
     @Override
     public SubsystemHealth health() {
-        if (!initialized) return SubsystemHealth.absent(name());
-        if (lastError != null) return SubsystemHealth.degraded(name(), lastError, 0);
+        if (!initialized) return SubsystemHealth.absent(subsystemName());
+        if (lastError != null) return SubsystemHealth.degraded(subsystemName(), lastError, 0);
         if (deviceManager != null && deviceManager.isRunning()) {
-            return SubsystemHealth.healthy(name(), 0);
+            return SubsystemHealth.healthy(subsystemName(), 0);
         }
-        return SubsystemHealth.degraded(name(), "device manager not running", 0);
+        return SubsystemHealth.degraded(subsystemName(), "device manager not running", 0);
     }
 
     @Override
